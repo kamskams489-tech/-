@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Algiers Train</title>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2306b6d4' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='2' y='2' width='20' height='16' rx='3' ry='3' fill='%231f2937' stroke='%2306b6d4' /%3E%3Cpath d='M2 14h20' /%3E%3Cpath d='M6 10h4l-1-6H7l-1 6z' fill='%2306b6d4' stroke='none' opacity='0.5'/%3E%3Cpath d='M14 10h4l-1-6h-2l-1 6z' fill='%2306b6d4' stroke='none' opacity='0.5'/%3E%3Ccircle cx='6' cy='18' r='2' fill='%2306b6d4' stroke='none'/%3E%3Ccircle cx='18' cy='18' r='2' fill='%2306b6d4' stroke='none'/%3E%3Cpath d='M10 18h4' /%3E%3Cpath d='M12 2v6' /%3E%3C/svg%3E">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+    <script>
+      tailwind.config = {
+        darkMode: 'class',
+        theme: {
+          extend: {
+            fontFamily: {
+              'tajawal': ['Tajawal', 'sans-serif'],
+              'inter': ['Inter', 'sans-serif'],
+            },
+            colors: {
+              'accent-glow-start': 'var(--accent-glow-start)',
+              'accent-glow-end': 'var(--accent-glow-end)',
+              'accent-glow-border': 'var(--accent-glow-border)',
+              'accent-glow-text': 'var(--accent-glow-text)',
+            }
+          }
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --bg-color: #111827; /* gray-900 */
+        --text-color: #f3f4f6; /* gray-100 */
+        --card-bg-color: #1f2937; /* gray-800 */
+        --primary-text: #67e8f9; /* cyan-300 */
+        --accent-glow-start: #2563eb; /* blue-600 */
+        --accent-glow-end: #3b82f6; /* blue-500 */
+        --accent-glow-border: #60a5fa; /* blue-400 */
+        --accent-glow-text: #60a5fa; /* blue-400 */
+      }
+      html.light {
+        --bg-color: #f3f4f6; /* gray-100 */
+        --text-color: #111827; /* gray-900 */
+        --card-bg-color: #ffffff; /* white */
+        --primary-text: #0891b2; /* cyan-600 */
+      }
+      body {
+        font-family: 'Tajawal', 'Inter', sans-serif;
+        background-color: var(--bg-color);
+        color: var(--text-color);
+        overflow-x: hidden;
+      }
+      #app-background {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100vw;
+        height: 100vh;
+        background-image: url('https://images.pexels.com/photos/2249033/pexels-photo-2249033.jpeg?auto=compress&cs=tinysrgb&w=1260&h=750&dpr=2');
+        background-size: cover;
+        background-position: center;
+        z-index: 0;
+        filter: blur(4px) brightness(0.7);
+        transform: scale(1.1);
+      }
+      html[lang="ar"] body, html[lang="ar"] select, html[lang="ar"] input, html[lang="ar"] button {
+        font-family: 'Tajawal', sans-serif;
+      }
+      html[lang="en"] body, html[lang="en"] select, html[lang="en"] input, html[lang="en"] button,
+      html[lang="fr"] body, html[lang="fr"] select, html[lang="fr"] input, html[lang="fr"] button {
+        font-family: 'Inter', sans-serif;
+      }
+      
+      @keyframes neon-glow-box {
+          0%, 100% { box-shadow: 0 0 4px var(--accent-glow-start), 0 0 8px var(--accent-glow-start), 0 0 12px var(--accent-glow-start), inset 0 0 4px var(--accent-glow-end); }
+          50% { box-shadow: 0 0 8px var(--accent-glow-end), 0 0 16px var(--accent-glow-end), 0 0 24px var(--accent-glow-end), inset 0 0 8px var(--accent-glow-border); }
+      }
+      .neon-glow-box {
+          border-color: var(--accent-glow-border);
+          animation: neon-glow-box 2s ease-in-out infinite;
+      }
+
+      @keyframes neon-glow-green-box {
+          0%, 100% {
+              box-shadow: 0 0 4px #22c55e, 0 0 8px #22c55e, inset 0 0 4px #22c55e;
+              border-color: #22c55e;
+          }
+          50% {
+              box-shadow: 0 0 8px #4ade80, 0 0 16px #4ade80, inset 0 0 8px #4ade80;
+              border-color: #4ade80;
+          }
+      }
+      .neon-glow-green-box {
+          animation: neon-glow-green-box 2.5s ease-in-out infinite;
+      }
+
+      @keyframes neon-glow-yellow-box {
+          0%, 100% {
+              box-shadow: 0 0 4px #fde047, 0 0 8px #fde047, inset 0 0 4px #fde047;
+              border-color: #fde047;
+          }
+          50% {
+              box-shadow: 0 0 8px #facc15, 0 0 16px #facc15, inset 0 0 8px #facc15;
+              border-color: #facc15;
+          }
+      }
+      .neon-glow-yellow-box {
+          animation: neon-glow-yellow-box 2.5s ease-in-out infinite;
+      }
+      
+      @keyframes neon-pulse-red-box {
+          0%, 100% {
+              box-shadow: 0 0 5px #ef4444, 0 0 10px #ef4444, 0 0 15px #f87171, inset 0 0 5px #ef4444;
+              border-color: #fca5a5;
+          }
+          50% {
+              box-shadow: 0 0 12px #f87171, 0 0 24px #f87171, 0 0 36px #fca5a5, inset 0 0 10px #ef4444;
+              border-color: #ef4444;
+          }
+      }
+      .neon-pulse-red-box {
+          animation: neon-pulse-red-box 1.2s ease-in-out infinite;
+          border: 2px solid #ef4444 !important;
+      }
+
+      .progress-dot {
+        width: 8px;
+        height: 8px;
+        background-color: #ef4444; /* red-500 */
+        border-radius: 50%;
+        box-shadow: 0 0 5px #ef4444, 0 0 8px rgba(239, 68, 68, 0.8);
+        z-index: 10;
+        transition: left 1.5s linear, right 1.5s linear, transform 0.3s ease, background-color 0.3s ease;
+      }
+      @keyframes neon-pulse-dot {
+        0%, 100% {
+          transform: scale(1);
+          box-shadow: 0 0 4px #ef4444, 0 0 8px #ef4444, 0 0 12px #f87171;
+          background-color: #f87171; /* red-400 */
+        }
+        50% {
+          transform: scale(1.25);
+          box-shadow: 0 0 8px #f87171, 0 0 16px #f87171, 0 0 24px #fca5a5;
+          background-color: #fca5a5; /* red-300 */
+        }
+      }
+      .neon-pulse-dot {
+        animation: neon-pulse-dot 1.5s infinite ease-in-out;
+      }
+
+      @keyframes neon-pulse-chat {
+        0%, 100% {
+          transform: scale(1);
+          box-shadow: 0 0 4px #ec4899, 0 0 8px #ec4899, 0 0 12px #d946ef;
+        }
+        50% {
+          transform: scale(1.05);
+          box-shadow: 0 0 8px #d946ef, 0 0 16px #d946ef, 0 0 20px #ec4899;
+        }
+      }
+      .neon-pulse-chat {
+        animation: neon-pulse-chat 2.5s infinite ease-in-out;
+      }
+
+      @keyframes neon-pulse-assistant {
+        0%, 100% {
+          transform: scale(1);
+          box-shadow: 0 0 4px #10b981, 0 0 8px #10b981, 0 0 12px #14b8a6;
+        }
+        50% {
+          transform: scale(1.05);
+          box-shadow: 0 0 8px #14b8a6, 0 0 16px #14b8a6, 0 0 20px #10b981;
+        }
+      }
+      .neon-pulse-assistant {
+        animation: neon-pulse-assistant 2.8s infinite ease-in-out;
+      }
+
+      @keyframes neon-pulse-assistant-warning {
+        0%, 100% {
+          transform: scale(1);
+          box-shadow: 0 0 5px #f59e0b, 0 0 10px #f59e0b, 0 0 15px #f97316;
+        }
+        50% {
+          transform: scale(1.07);
+          box-shadow: 0 0 10px #f97316, 0 0 20px #f97316, 0 0 25px #f59e0b;
+        }
+      }
+      .neon-pulse-assistant-warning {
+        animation: neon-pulse-assistant-warning 2s infinite ease-in-out;
+      }
+      
+      @keyframes neon-pulse-assistant-problem {
+        0%, 100% {
+          transform: scale(1);
+          box-shadow: 0 0 6px #ef4444, 0 0 12px #ef4444, 0 0 18px #dc2626;
+        }
+        50% {
+          transform: scale(1.08);
+          box-shadow: 0 0 12px #dc2626, 0 0 24px #dc2626, 0 0 30px #ef4444;
+        }
+      }
+      .neon-pulse-assistant-problem {
+        animation: neon-pulse-assistant-problem 1.5s infinite ease-in-out;
+      }
+      
+      @keyframes shimmer {
+        0% { background-position: -1000px 0; }
+        100% { background-position: 1000px 0; }
+      }
+      .shimmer {
+        animation: shimmer 2s infinite linear;
+        background: linear-gradient(to right, 
+          transparent 0%, 
+          rgba(255, 255, 255, 0.1) 50%, 
+          transparent 100%);
+        background-size: 2000px 100%;
+      }
+      .light .shimmer {
+         background: linear-gradient(to right, 
+          transparent 0%, 
+          rgba(0, 0, 0, 0.05) 50%, 
+          transparent 100%);
+        background-size: 2000px 100%;
+      }
+      @keyframes neon-glow-text {
+        0%, 100% {
+          text-shadow: 0 0 2px currentColor, 0 0 4px currentColor, 0 0 8px #fff;
+        }
+        50% {
+          text-shadow: 0 0 4px currentColor, 0 0 8px currentColor, 0 0 12px #fff;
+        }
+      }
+      .neon-glow-text {
+        animation: neon-glow-text 1.5s ease-in-out infinite;
+      }
+      @keyframes slide-in-bottom {
+        0% {
+            transform: translateY(100%);
+            opacity: 0;
+        }
+        100% {
+            transform: translateY(0);
+            opacity: 1;
+        }
+      }
+      .slide-in-bottom {
+          animation: slide-in-bottom 0.5s cubic-bezier(0.250, 0.460, 0.450, 0.940) both;
+      }
+      
+      .neon-pulse-train {
+        color: var(--accent-glow-text);
+      }
+      .neon-pulse-train svg {
+        animation: neon-pulse-train 2s infinite ease-in-out;
+        width: 2rem; /* 32px */
+        height: 2rem; /* 32px */
+      }
+      @keyframes neon-pulse-train {
+        0%, 100% {
+          filter: drop-shadow(0 0 3px var(--accent-glow-border)) drop-shadow(0 0 6px var(--accent-glow-end));
+        }
+        50% {
+          filter: drop-shadow(0 0 6px var(--accent-glow-start)) drop-shadow(0 0 12px var(--accent-glow-border));
+        }
+      }
+      @keyframes neon-glow-purple-dot {
+        0%, 100% {
+            box-shadow: 0 0 2px #c084fc, 0 0 4px #c084fc, 0 0 6px #a855f7;
+        }
+        50% {
+            box-shadow: 0 0 4px #a855f7, 0 0 8px #a855f7, 0 0 12px #c084fc;
+        }
+      }
+      .neon-glow-purple-dot {
+          animation: neon-glow-purple-dot 1.5s infinite ease-in-out;
+      }
+      @keyframes neon-glow-dot-red {
+          0%, 100% { box-shadow: 0 0 3px #ef4444, 0 0 6px #ef4444, 0 0 9px #f87171; }
+          50% { box-shadow: 0 0 6px #f87171, 0 0 12px #f87171, 0 0 18px #fca5a5; }
+      }
+      .train-dot-red {
+          background-color: #ef4444;
+          border-radius: 50%;
+          border: 1px solid #fca5a5;
+          animation: neon-glow-dot-red 1.5s infinite ease-in-out;
+      }
+
+      @keyframes neon-glow-dot-green {
+          0%, 100% { box-shadow: 0 0 3px #22c55e, 0 0 6px #22c55e, 0 0 9px #4ade80; }
+          50% { box-shadow: 0 0 6px #4ade80, 0 0 12px #4ade80, 0 0 18px #86efac; }
+      }
+      .train-dot-green {
+          background-color: #22c55e;
+          border-radius: 50%;
+          border: 1px solid #86efac;
+          animation: neon-glow-dot-green 1.8s infinite ease-in-out;
+      }
+      @keyframes neon-pulse-multi {
+        0%, 100% {
+          transform: scale(1);
+          box-shadow: 0 0 10px #06b6d4, 0 0 20px #06b6d4, 0 0 30px #3b82f6;
+          border-color: #06b6d4;
+        }
+        33% {
+          transform: scale(1.05);
+          box-shadow: 0 0 10px #8b5cf6, 0 0 20px #8b5cf6, 0 0 30px #a78bfa;
+          border-color: #8b5cf6;
+        }
+        66% {
+          transform: scale(1.1);
+          box-shadow: 0 0 10px #10b981, 0 0 20px #10b981, 0 0 30px #34d399;
+          border-color: #10b981;
+        }
+      }
+      .neon-pulse-multi {
+        animation: neon-pulse-multi 3s infinite linear;
+      }
+    </style>
+  <script type="importmap">
+{
+  "imports": {
+    "react-dom/": "https://aistudiocdn.com/react-dom@^19.2.0/",
+    "react/": "https://aistudiocdn.com/react@^19.2.0/",
+    "react": "https://aistudiocdn.com/react@^19.2.0",
+    "@google/genai": "https://aistudiocdn.com/@google/genai@^1.25.0",
+    "firebase/": "https://aistudiocdn.com/firebase@^12.4.0/",
+    "leaflet": "https://aistudiocdn.com/leaflet@^1.9.4"
+  }
+}
+</script>
+<link rel="stylesheet" href="/index.css">
+</head>
+  <body>
+    <div id="app-background"></div>
+    <div id="root"></div>
+    <audio id="train-arrival-sound" src="https://cdn.pixabay.com/download/audio/2022/10/20/audio_731c5357a4.mp3" preload="auto"></audio>
+    <script type="module" src="/index.tsx"></script>
+  </body>
+</html>

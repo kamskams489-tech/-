@@ -1,0 +1,116 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 0. Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Phase 3: Primitive Definitions
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // Helper for strict key matching on creation
+    function hasExactly(data, keys) {
+      return data.keys().hasAll(keys) && data.keys().size() == keys.size();
+    }
+
+    // --- Validation Blueprints ---
+
+    function isValidUser(data) {
+      return data.nickname is string && data.nickname.size() <= 50
+        && (data.get('homeStation', '') is string && data.get('homeStation', '').size() <= 100)
+        && (data.get('workStation', '') is string && data.get('workStation', '').size() <= 100)
+        && (data.get('settings', {}) is map);
+    }
+
+    function isValidChatMessage(data) {
+      return data.text is string && data.text.size() <= 5000
+        && data.senderId == request.auth.uid
+        && data.senderNickname is string && data.senderNickname.size() <= 50
+        && data.timestamp == request.time;
+    }
+
+    function isValidTripUpdate(data) {
+      return data.status in ['ON_TIME', 'DELAYED', 'CANCELLED', 'PROBLEM']
+        && (data.get('problemNote', '') is string && data.get('problemNote', '').size() <= 500)
+        && data.updatedAt == request.time
+        && (data.get('location', null) == null || (
+             data.location.lat is number && data.location.lon is number
+             && data.location.stationName is string && data.location.stationName.size() <= 100
+             && data.location.timestamp is timestamp
+           ));
+    }
+
+    function isValidLostAndFound(data) {
+      return data.text is string && data.text.size() <= 5000
+        && data.senderId == request.auth.uid
+        && data.senderNickname is string && data.senderNickname.size() <= 50
+        && data.timestamp == request.time
+        && (data.get('contactInfo', '') is string && data.get('contactInfo', '').size() <= 200);
+    }
+
+    function isValidParticipant(data) {
+      return data.role in ['passenger', 'waiting']
+        && (data.get('wagon', 0) is number)
+        && (data.get('station', '') is string && data.get('station', '').size() <= 100)
+        && data.userId == request.auth.uid
+        && data.updatedAt == request.time;
+    }
+
+    // --- Collection Matches ---
+
+    match /users/{userId} {
+      allow get: if isOwner(userId);
+      allow create: if isOwner(userId) && isValidUser(incoming());
+      allow update: if isOwner(userId) && isValidUser(incoming())
+                    && incoming().diff(existing()).affectedKeys().hasOnly(['nickname', 'homeStation', 'workStation', 'settings']);
+    }
+
+    match /chats/{chatId}/messages/{messageId} {
+      allow list: if isSignedIn() && isValidId(chatId);
+      allow create: if isSignedIn() && isValidId(chatId) && isValidChatMessage(incoming());
+      // No updates or deletes allowed for messages to maintain integrity
+    }
+
+    match /tripUpdates/{tripId} {
+      allow get: if isSignedIn() && isValidId(tripId);
+      allow list: if isSignedIn(); // Allow listing all updates for the map
+      allow create: if isSignedIn() && isValidId(tripId) && isValidTripUpdate(incoming());
+      allow update: if isSignedIn() && isValidId(tripId) && isValidTripUpdate(incoming())
+                    && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'problemNote', 'updatedAt', 'location']);
+    }
+
+    match /lostAndFound/{messageId} {
+      allow list: if isSignedIn();
+      allow create: if isSignedIn() && isValidLostAndFound(incoming());
+      allow delete: if isSignedIn() && existing().senderId == request.auth.uid;
+      // No updates for lost and found posts yet
+    }
+
+    match /tripParticipants/{tripId}/users/{userId} {
+      allow get, list: if isSignedIn() && isValidId(tripId);
+      allow create: if isOwner(userId) && isValidId(tripId) && isValidParticipant(incoming());
+      allow update: if isOwner(userId) && isValidId(tripId) && isValidParticipant(incoming())
+                    && incoming().diff(existing()).affectedKeys().hasOnly(['role', 'wagon', 'station', 'updatedAt']);
+      allow delete: if isOwner(userId);
+    }
+  }
+}

@@ -1,0 +1,96 @@
+{
+  "entities": {
+    "User": {
+      "title": "User Profile",
+      "description": "User preferences and profile data",
+      "type": "object",
+      "properties": {
+        "nickname": { "type": "string" },
+        "homeStation": { "type": "string" },
+        "workStation": { "type": "string" },
+        "settings": { "type": "object" }
+      }
+    },
+    "ChatMessage": {
+      "title": "Chat Message",
+      "description": "Message in a trip or general chat",
+      "type": "object",
+      "properties": {
+        "text": { "type": "string" },
+        "senderId": { "type": "string" },
+        "senderNickname": { "type": "string" },
+        "timestamp": { "type": "string", "format": "date-time" },
+        "isSystemMessage": { "type": "boolean" }
+      },
+      "required": ["text", "senderId", "senderNickname", "timestamp"]
+    },
+    "TripUpdate": {
+      "title": "Trip Update",
+      "description": "Real-time status and location of a train",
+      "type": "object",
+      "properties": {
+        "status": { "type": "string", "enum": ["ON_TIME", "DELAYED", "CANCELLED", "PROBLEM"] },
+        "problemNote": { "type": "string" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "location": {
+            "type": "object",
+            "properties": {
+                "lat": { "type": "number" },
+                "lon": { "type": "number" },
+                "stationName": { "type": "string" },
+                "timestamp": { "type": "string", "format": "date-time" },
+                "speed": { "type": "number" },
+                "source": { "type": "string" }
+            }
+        }
+      }
+    },
+    "LostAndFound": {
+      "title": "Lost and Found Message",
+      "description": "Post about a lost or found item",
+      "type": "object",
+      "properties": {
+        "text": { "type": "string" },
+        "senderId": { "type": "string" },
+        "senderNickname": { "type": "string" },
+        "timestamp": { "type": "string", "format": "date-time" },
+        "contactInfo": { "type": "string" }
+      },
+      "required": ["text", "senderId", "senderNickname", "timestamp"]
+    },
+    "Participant": {
+      "title": "Trip Participant",
+      "description": "Information about a user current trip status",
+      "type": "object",
+      "properties": {
+        "role": { "type": "string", "enum": ["passenger", "waiting"] },
+        "wagon": { "type": "number" },
+        "station": { "type": "string" },
+        "userId": { "type": "string" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      }
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "User",
+      "description": "Private user profiles"
+    },
+    "/chats/{chatId}/messages/{messageId}": {
+      "schema": "ChatMessage",
+      "description": "Messages for trip or general chats"
+    },
+    "/trips/{tripId}": {
+      "schema": "TripUpdate",
+      "description": "Real-time updates for specific trips"
+    },
+    "/lostAndFound/{messageId}": {
+      "schema": "LostAndFound",
+      "description": "Lost and Found board"
+    },
+    "/tripParticipants/{tripId}/users/{userId}": {
+      "schema": "Participant",
+      "description": "Users currently tracking or on a trip"
+    }
+  }
+}

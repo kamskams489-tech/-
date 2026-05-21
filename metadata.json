@@ -1,0 +1,8 @@
+{
+  "name": "Algiers Train 2",
+  "description": "An application to display Algiers suburban train schedules based on official timetables. Provides an easy-to-use interface for searching train journeys between different stations.",
+  "requestFramePermissions": [
+    "geolocation",
+    "microphone"
+  ]
+}
